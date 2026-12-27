@@ -13,9 +13,9 @@ Reference:
 
 ## Usage
 
-`NestedIndexSet` is a better model for CSS `z-index`. Instead of just having a large list of magic numbers, `NestedIndexSet` lets you capture relationships between your elements. Nested index sets are are easy to change without breaking unrelated parts of your site - you can guarentee that the menu always shows above a modal, even if the modal changes.
+`NestedIndexSet` is a better model for CSS `z-index`. Instead of just having a large list of magic numbers, `NestedIndexSet` lets you capture relationships between your elements. Nested index sets are easy to change without breaking unrelated parts of your site - you can guarantee that the menu always shows above a modal, even if the modal changes.
 
-A basic example is figuring out a `z-index` for a Modal. Using a fixed number (i.e. `999`) doesn't capture the intent that it should sit _above_ other element's on the page. For example:
+A basic example is figuring out a `z-index` for a Modal. Using a fixed number (i.e. `999`) doesn't capture the intent that it should sit _above_ other elements on the page. For example:
 
 ```tsx
 import NestedIndexSet from '@chrislloyd/nested-index-set';
@@ -23,7 +23,7 @@ import NestedIndexSet from '@chrislloyd/nested-index-set';
 // The min/max values are the (approximate) values of CSS' integer types.
 const page = NestedIndexSet.fromRange(-2147483648, 2147483647); // index=0
 
-export const z = page.above(); // index=1073741824
+export const z = page.above(); // index=536870912
 export function Modal() {
     return <div style={{ zIndex: z.index }} />;
 }
@@ -36,25 +36,39 @@ const menu = page.above();
 export const z = menu.below();
 ```
 
-All indexes that depend on `z` are guarenteed to still work as intended.
+All indexes that depend on `z` are guaranteed to still work as intended.
+
+Two components can both be `page.above()` without knowing about each other. Each call gets its own part of the range, so they (and anything made from them) never share an index:
+
+```tsx
+// Header.tsx
+export const z = page.above(); // index=536870912
+
+// Toast.tsx
+export const z = page.above(); // index=1252698794
+```
+
+Which of those two is on top is up to whichever file loads first. If it matters, say so by making one from the other (`header.above()`). If you render on a server, set `z-index` in one place or load files in the same order in both, otherwise the numbers can differ.
+
+From the full CSS range there's room for about 15 layers nested in one direction, and thousands above any one layer.
 
 ### Integration
 
-`NestedIndexSet` can be used in brown-field sites where you may already have fixed `z-index` and want to incrementallly capture the relationship between them. For example:
+`NestedIndexSet` can be used in brown-field sites where you may already have fixed `z-index` and want to incrementally capture the relationship between them. For example:
 
 ```tsx
 // previously:
-// --menu-z-index: 998;
-// --menu-z-index: 999;
-const menu = new NestedIndexSet(0, 998, 999); // index=999
-const modal = new NestedIndexSet(998, 999, 2147483647); // index=9999
+// --menu-z-index: 100;
+// --modal-z-index: 200;
+const menu = new NestedIndexSet(50, 100, 150); // index=100
+const modal = new NestedIndexSet(150, 200, 250); // index=200
 ```
 
-If you start off by expressing the values in this way, you can then incrementally update your site to use a more expressive setup like in the previous example. `menu.max` and `modal.index` being the same value is a good hint that those indexes are defined in terms of one another.
+Give each one a range that doesn't overlap the others, with space around the index for new layers. You can then incrementally update your site to use a more expressive setup like in the previous example.
 
 ### Static vs. Dynamic
 
-There's nothing about NestedIndexSet that _requires_ static usage (i.e. values computed in module scope rather than at runtime) however that is it's primary usage. By specifying indexes in module scope, it makes the indexes more portable to more environments (server rendering, codegen etc.). It's more akin to traditional CSS.
+There's nothing about NestedIndexSet that _requires_ static usage (i.e. values computed in module scope rather than at runtime) however that is its primary usage. By specifying indexes in module scope, it makes the indexes more portable to more environments (server rendering, codegen etc.). It's more akin to traditional CSS.
 
 ## Background
 
@@ -64,13 +78,13 @@ NestedIndexSets are inspired by Nested Sets from relational databases. By captur
                below                             above
 
 | ----------------------------- page ----------------------------- |
-                                  | ------------ menu ------------ | 
-                                  | --- modal --- |
+                                  | ---- menu ---- | -- toast -- |
+                                  | modal |
 ```
 
 There are other ways of capturing these relationships but they either:
 
-* Don't guarentee uniqueness (i.e. two elements can occupy the same index)
+* Don't guarantee uniqueness (i.e. two elements can occupy the same index)
 * Aren't available statically
 
 Reference:

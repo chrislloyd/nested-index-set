@@ -5,11 +5,11 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "incremental": true,
-    "module": "commonjs",
+    "module": "nodenext",
     "outDir": "lib",
     "sourceMap": true,
     "strict": true,
-    "target": "es2016",
+    "target": "es2022",
   },
   "include": [
     "src/*.ts",

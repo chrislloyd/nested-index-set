@@ -4,6 +4,7 @@
     "devDependencies": {
         "typescript": "^4.9.4"
     },
+    "exports": "./lib/NestedIndexSet.js",
     "files": [
         "lib/*",
         "!lib/*.tsbuildinfo"
@@ -24,5 +25,7 @@
         "test": "tools/test.sh",
         "prepublishOnly": "tools/prepublish.sh"
     },
+    "type": "module",
+    "types": "lib/NestedIndexSet.d.ts",
     "version": "0.1.0"
 }

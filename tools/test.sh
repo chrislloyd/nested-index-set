@@ -4,27 +4,24 @@ set -euo pipefail
 # check npm lockfile
 npm ci
 
-# check types
-npx tsc --noEmit
+# check types and behavior
+npm run build
+node --test test/*.test.mjs
 
 # check npm package.json
-# finds errors in the configuration (main, type export etc.)
-{
-    npm run build
-    package="$PWD/$(npm pack)"
-    tmpdir=$(mktemp -d)
-    pushd "$tmpdir"
-        npm init --yes
-        npm install --save "$package"
-        npm install --save-dev ts-node
-        cat << EOF > index.ts
+# finds errors in the configuration (exports, types etc.)
+root="$PWD"
+tmpdir=$(mktemp -d)
+trap 'rm -rf "$tmpdir"' EXIT
+npm pack --pack-destination "$tmpdir"
+cd "$tmpdir"
+npm init --yes > /dev/null
+npm install ./*.tgz
+cat << EOF > index.mts
 import NestedIndexSet from '@chrislloyd/nested-index-set';
-console.log(new NestedIndexSet(0, 1, 2));
+const index: number = NestedIndexSet.fromRange(0, 10).above().index;
+if (!(index > 5)) throw new Error('unexpected index ' + index);
 EOF
-        output=$(npx ts-node index.ts)
-        expected="NestedIndexSet { min: 0, index: 1, max: 2 }"
-    popd
-    # cleanup
-    rm -rf "$tmpdir"
-} &> /dev/null
-test "$output" = "$expected" || echo "fail" "$output"
+"$root/node_modules/.bin/tsc" --strict --target es2022 --module nodenext --moduleResolution nodenext index.mts
+node index.mjs
+echo "package ok"
